@@ -1,65 +1,117 @@
-import Image from "next/image";
+"use client";
 
-export default function Home() {
+import { useLiveQuery } from "dexie-react-hooks";
+import Link from "next/link";
+import { db } from "@/lib/db";
+import { AppShell } from "@/components/layout/AppShell";
+import { StatCard, Card } from "@/components/ui/Card";
+import { Button } from "@/components/ui/Button";
+import { WeightChart } from "@/components/weight/WeightChart";
+import { WorkoutHistory } from "@/components/workout/WorkoutHistory";
+import {
+  calculateDMA,
+  calculateWeeklyChange,
+  buildChartData,
+  getTrendDirection,
+} from "@/lib/utils/weight";
+import { groupExercisesBySession, getWorkoutStreak } from "@/lib/utils/workout";
+import { formatWeight } from "@/lib/utils/format";
+
+export default function DashboardPage() {
+  const entries = useLiveQuery(() => db.weightEntries.toArray()) ?? [];
+  const sessions = useLiveQuery(() => db.workoutSessions.toArray()) ?? [];
+  const exercises = useLiveQuery(() => db.exerciseEntries.toArray()) ?? [];
+  const profile = useLiveQuery(() => db.userProfile.get("default"));
+
+  const unit = profile?.weight_unit ?? "lbs";
+  const sorted = [...entries].sort(
+    (a, b) => new Date(b.recorded_at).getTime() - new Date(a.recorded_at).getTime()
+  );
+  const latest = sorted[0];
+  const dma = calculateDMA(entries);
+  const weeklyChange = calculateWeeklyChange(entries);
+  const trend = getTrendDirection(weeklyChange);
+  const chartData = buildChartData(entries);
+  const streak = getWorkoutStreak(sessions);
+  const recentWorkouts = groupExercisesBySession(sessions, exercises).slice(0, 3);
+
+  const weeklyLabel =
+    weeklyChange === null
+      ? "Need more data"
+      : `${weeklyChange > 0 ? "+" : ""}${weeklyChange.toFixed(1)} ${unit} this week`;
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <AppShell>
+      <div className="mx-auto max-w-lg px-4 py-6">
+        <header className="mb-6">
+          <p className="text-[13px] font-medium text-on-surface-muted">Outwork</p>
+          <h1 className="text-2xl font-semibold text-on-surface-strong mt-1">Track your body. Train with intent.</h1>
+        </header>
+
+        <div className="mb-3">
+          <StatCard
+            hero
+            label="Current Weight"
+            value={latest ? formatWeight(latest.weight, unit) : "—"}
+            subtext={latest ? "Latest entry" : "Log your first weigh-in"}
+          />
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+
+        <div className="grid grid-cols-2 gap-3 mb-6">
+          <StatCard
+            label="7-Day Average"
+            value={dma ? formatWeight(dma, unit) : "—"}
+            subtext={weeklyLabel}
+            trend={trend}
+          />
+          <StatCard
+            label="Workout Streak"
+            value={streak > 0 ? `${streak} day${streak !== 1 ? "s" : ""}` : "—"}
+            subtext={streak > 0 ? "Keep it going" : "Start a workout"}
+          />
+          <StatCard
+            label="Calorie Target"
+            value={profile?.calorie_target ? `${profile.calorie_target}` : "—"}
+            subtext={profile?.calorie_target ? "cal/day" : "Set in profile"}
+          />
         </div>
-      </main>
-    </div>
+
+        <Card className="mb-6">
+          <div className="flex items-center justify-between mb-3">
+            <h2 className="text-base font-semibold text-on-surface">Weight Trend</h2>
+            <Link href="/weight" className="text-sm font-medium text-primary">
+              View all
+            </Link>
+          </div>
+          <WeightChart data={chartData} unit={unit} />
+        </Card>
+
+        <div className="mb-6">
+          <Link href="/workout">
+            <Button variant="secondary" className="w-full">Start a Workout</Button>
+          </Link>
+        </div>
+
+        <section>
+          <div className="flex items-center justify-between mb-3">
+            <h2 className="text-base font-semibold text-on-surface">Recent Workouts</h2>
+            <Link href="/workout" className="text-sm font-medium text-primary">
+              View all
+            </Link>
+          </div>
+          <WorkoutHistory workouts={recentWorkouts} />
+        </section>
+      </div>
+
+      <Link
+        href="/weight"
+        aria-label="Log weight"
+        className="fixed bottom-24 right-[max(1rem,calc(50vw-15rem))] z-40 flex h-14 w-14 items-center justify-center rounded-lg bg-primary text-on-primary shadow-[0_4px_12px_rgba(0,0,0,0.4)] transition duration-200 ease-[cubic-bezier(0.2,0,0,1)] hover:brightness-105 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface-0"
+      >
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} aria-hidden="true">
+          <path d="M12 5v14M5 12h14" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </Link>
+    </AppShell>
   );
 }

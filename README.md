@@ -1,36 +1,71 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Outwork
+
+Track your body. Train with intent.
+
+A mobile-first Progressive Web App for body weight tracking, workout logging, and health calculators.
+
+## Stack
+
+- **Next.js 16** — App Router, TypeScript
+- **Tailwind CSS 4** — Dark mode first UI
+- **Dexie.js** — IndexedDB local-first storage
+- **Recharts** — Weight trend visualization
+- **Serwist** (`@serwist/turbopack`) — PWA service worker, works with Next.js 16 Turbopack
 
 ## Getting Started
 
-First, run the development server:
-
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Features
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+### Phase 1 (Current)
+- Weight tracking with 7-day moving average
+- Weight trend graph (60-day view)
+- Workout session logging
+- Progressive overload hints (previous session data)
+- Personal record tracking
+- Workout streaks
 
-## Learn More
+### Phase 2 (Current)
+- Health calculators (BMI, TDEE, Protein, Body Fat, Goal Pace)
+- Dashboard with quick actions and insights
+- Profile preferences (units, calorie target, body stats)
 
-To learn more about Next.js, take a look at the following resources:
+### Phase 3 (Planned)
+- Supabase auth and cloud sync
+- Export/import
+- Advanced analytics
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Data Storage
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+All data is stored locally in IndexedDB via Dexie. No account required. Data persists across sessions and works offline after first load.
 
-## Deploy on Vercel
+## PWA
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Install on mobile via "Add to Home Screen". Serwist serves the service worker at `/serwist/sw.js` and caches the app shell for offline use.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Project Structure
+
+```
+src/
+├── app/              # Next.js pages (Dashboard, Weight, Workout, Calculators, Profile)
+├── components/       # UI, layout, feature components
+└── lib/
+    ├── db/           # Dexie database setup
+    ├── types/        # TypeScript interfaces
+    └── utils/        # Weight, workout, calculator logic
+```
+
+## Scripts
+
+| Command | Description |
+|---------|-------------|
+| `npm run dev` | Start development server |
+| `npm run build` | Production build |
+| `npm run start` | Start production server |
+| `npm run lint` | Run ESLint |
