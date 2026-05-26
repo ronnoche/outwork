@@ -16,10 +16,20 @@ import {
   getTrendDirection,
 } from "@/lib/utils/weight";
 import { formatWeight } from "@/lib/utils/format";
+import { useAuthUser } from "@/hooks/useAuthUser";
 
 export default function WeightPage() {
-  const entries = useLiveQuery(() => db.weightEntries.toArray()) ?? [];
-  const profile = useLiveQuery(() => db.userProfile.get("default"));
+  const { userId } = useAuthUser();
+  const entries =
+    useLiveQuery(
+      () =>
+        userId ? db.weightEntries.where("user_id").equals(userId).toArray() : [],
+      [userId]
+    ) ?? [];
+  const profile = useLiveQuery(
+    () => (userId ? db.userProfile.get(userId) : undefined),
+    [userId]
+  );
   const unit = profile?.weight_unit ?? "lbs";
 
   const sorted = [...entries].sort(

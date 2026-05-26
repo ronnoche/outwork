@@ -7,12 +7,19 @@ import { AppShell } from "@/components/layout/AppShell";
 import { Card } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
 import { Button } from "@/components/ui/Button";
+import { useAuthUser } from "@/hooks/useAuthUser";
+import { fetchProfile, upsertProfile } from "@/lib/supabase/profile";
 import type { ActivityLevel, Sex } from "@/lib/types";
 
 export default function ProfilePage() {
-  const profile = useLiveQuery(() => db.userProfile.get("default"));
+  const { user, userId } = useAuthUser();
+  const profile = useLiveQuery(
+    () => (userId ? db.userProfile.get(userId) : undefined),
+    [userId]
+  );
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [syncError, setSyncError] = useState<string | null>(null);
 
   const [heightFt, setHeightFt] = useState("");
   const [heightIn, setHeightIn] = useState("");
@@ -21,6 +28,17 @@ export default function ProfilePage() {
   const [activity, setActivity] = useState<ActivityLevel>("moderate");
   const [calorieTarget, setCalorieTarget] = useState("");
   const [weightUnit, setWeightUnit] = useState<"kg" | "lbs">("lbs");
+
+  useEffect(() => {
+    if (!userId) return;
+
+    fetchProfile(userId)
+      .then(async (remote) => {
+        if (!remote) return;
+        await updateProfile(userId, remote);
+      })
+      .catch((err) => setSyncError(err instanceof Error ? err.message : "Sync failed"));
+  }, [userId]);
 
   useEffect(() => {
     if (!profile) return;
@@ -39,24 +57,32 @@ export default function ProfilePage() {
 
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
+    if (!userId) return;
+
     setSaving(true);
     setSaved(false);
+    setSyncError(null);
 
     const ft = parseFloat(heightFt) || 0;
     const inches = parseFloat(heightIn) || 0;
     const totalInches = ft * 12 + inches;
 
+    const updates = {
+      height_cm: totalInches > 0 ? totalInches * 2.54 : undefined,
+      age: age ? parseInt(age) : undefined,
+      sex,
+      activity_level: activity,
+      calorie_target: calorieTarget ? parseInt(calorieTarget) : undefined,
+      weight_unit: weightUnit,
+    };
+
     try {
-      await updateProfile({
-        height_cm: totalInches > 0 ? totalInches * 2.54 : undefined,
-        age: age ? parseInt(age) : undefined,
-        sex,
-        activity_level: activity,
-        calorie_target: calorieTarget ? parseInt(calorieTarget) : undefined,
-        weight_unit: weightUnit,
-      });
+      await updateProfile(userId, updates);
+      await upsertProfile(userId, updates);
       setSaved(true);
       setTimeout(() => setSaved(false), 2000);
+    } catch (err) {
+      setSyncError(err instanceof Error ? err.message : "Failed to save");
     } finally {
       setSaving(false);
     }
@@ -73,28 +99,54 @@ export default function ProfilePage() {
         <Card className="mb-6">
           <div className="flex items-center gap-3 mb-4">
             <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center">
-              <span className="text-primary text-lg font-semibold">O</span>
+              <span className="text-primary text-lg font-semibold">
+                {user?.email?.[0]?.toUpperCase() ?? "O"}
+              </span>
             </div>
-            <div>
-              <p className="text-on-surface-strong font-medium">Local Profile</p>
-              <p className="text-xs text-on-surface-muted">Data stored on this device</p>
+            <div className="min-w-0 flex-1">
+              <p className="text-on-surface-strong font-medium truncate">{user?.email}</p>
+              <p className="text-xs text-on-surface-muted">Signed in · syncs to Supabase</p>
             </div>
           </div>
-          <p className="text-xs text-on-surface-faint">
-            Cloud sync and auth coming in a future update. All data is stored locally in IndexedDB.
-          </p>
+          <form action="/auth/signout" method="post">
+            <Button type="submit" variant="secondary" size="sm">
+              Sign out
+            </Button>
+          </form>
         </Card>
+
+        {syncError && (
+          <p className="text-sm text-error rounded-xl bg-error/10 px-3 py-2 mb-4">{syncError}</p>
+        )}
 
         <form onSubmit={handleSave} className="flex flex-col gap-4">
           <Card>
             <h2 className="text-sm font-medium text-on-surface mb-3">Body Stats</h2>
             <div className="flex flex-col gap-3">
               <div className="grid grid-cols-2 gap-2">
-                <Input label="Height (ft)" type="number" value={heightFt} onChange={(e) => setHeightFt(e.target.value)} />
-                <Input label="Height (in)" type="number" value={heightIn} onChange={(e) => setHeightIn(e.target.value)} />
+                <Input
+                  label="Height (ft)"
+                  type="number"
+                  value={heightFt}
+                  onChange={(e) => setHeightFt(e.target.value)}
+                />
+                <Input
+                  label="Height (in)"
+                  type="number"
+                  value={heightIn}
+                  onChange={(e) => setHeightIn(e.target.value)}
+                />
               </div>
               <Input label="Age" type="number" value={age} onChange={(e) => setAge(e.target.value)} />
-              <SelectField label="Sex" value={sex} onChange={(v) => setSex(v as Sex)} options={[["male", "Male"], ["female", "Female"]]} />
+              <SelectField
+                label="Sex"
+                value={sex}
+                onChange={(v) => setSex(v as Sex)}
+                options={[
+                  ["male", "Male"],
+                  ["female", "Female"],
+                ]}
+              />
               <SelectField
                 label="Activity Level"
                 value={activity}
@@ -132,7 +184,7 @@ export default function ProfilePage() {
             </div>
           </Card>
 
-          <Button type="submit" size="lg" disabled={saving}>
+          <Button type="submit" size="lg" disabled={saving || !userId}>
             {saving ? "Saving..." : saved ? "Saved!" : "Save Profile"}
           </Button>
         </form>

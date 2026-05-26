@@ -16,12 +16,32 @@ import {
 } from "@/lib/utils/weight";
 import { groupExercisesBySession, getWorkoutStreak } from "@/lib/utils/workout";
 import { formatWeight } from "@/lib/utils/format";
+import { useAuthUser } from "@/hooks/useAuthUser";
 
 export default function DashboardPage() {
-  const entries = useLiveQuery(() => db.weightEntries.toArray()) ?? [];
-  const sessions = useLiveQuery(() => db.workoutSessions.toArray()) ?? [];
-  const exercises = useLiveQuery(() => db.exerciseEntries.toArray()) ?? [];
-  const profile = useLiveQuery(() => db.userProfile.get("default"));
+  const { userId } = useAuthUser();
+  const entries =
+    useLiveQuery(
+      () =>
+        userId ? db.weightEntries.where("user_id").equals(userId).toArray() : [],
+      [userId]
+    ) ?? [];
+  const sessions =
+    useLiveQuery(
+      () =>
+        userId ? db.workoutSessions.where("user_id").equals(userId).toArray() : [],
+      [userId]
+    ) ?? [];
+  const exercises =
+    useLiveQuery(
+      () =>
+        userId ? db.exerciseEntries.where("user_id").equals(userId).toArray() : [],
+      [userId]
+    ) ?? [];
+  const profile = useLiveQuery(
+    () => (userId ? db.userProfile.get(userId) : undefined),
+    [userId]
+  );
 
   const unit = profile?.weight_unit ?? "lbs";
   const sorted = [...entries].sort(

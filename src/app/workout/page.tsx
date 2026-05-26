@@ -11,10 +11,22 @@ import {
   getWorkoutStreak,
   getPersonalRecords,
 } from "@/lib/utils/workout";
+import { useAuthUser } from "@/hooks/useAuthUser";
 
 export default function WorkoutPage() {
-  const sessions = useLiveQuery(() => db.workoutSessions.toArray()) ?? [];
-  const exercises = useLiveQuery(() => db.exerciseEntries.toArray()) ?? [];
+  const { userId } = useAuthUser();
+  const sessions =
+    useLiveQuery(
+      () =>
+        userId ? db.workoutSessions.where("user_id").equals(userId).toArray() : [],
+      [userId]
+    ) ?? [];
+  const exercises =
+    useLiveQuery(
+      () =>
+        userId ? db.exerciseEntries.where("user_id").equals(userId).toArray() : [],
+      [userId]
+    ) ?? [];
 
   const workouts = groupExercisesBySession(sessions, exercises);
   const streak = getWorkoutStreak(sessions);

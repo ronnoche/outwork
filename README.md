@@ -8,20 +8,39 @@ A mobile-first Progressive Web App for body weight tracking, workout logging, an
 
 - **Next.js 16** — App Router, TypeScript
 - **Tailwind CSS 4** — Dark mode first UI
-- **Dexie.js** — IndexedDB local-first storage
+- **Dexie.js** — IndexedDB local-first storage (offline)
+- **Supabase** — Auth + Postgres profile sync
 - **Recharts** — Weight trend visualization
 - **Serwist** (`@serwist/turbopack`) — PWA service worker, works with Next.js 16 Turbopack
 
 ## Getting Started
+
+1. Copy env and add your Supabase project keys:
+
+```bash
+cp .env.example .env.local
+```
+
+2. In the [Supabase SQL editor](https://supabase.com/dashboard), run `supabase/migrations/20260526000000_initial.sql`.
+
+3. Under **Authentication → URL configuration**, set:
+   - Site URL: `http://localhost:3000`
+   - Redirect URLs: `http://localhost:3000/auth/callback`
 
 ```bash
 npm install
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000).
+Open [http://localhost:3000](http://localhost:3000). You will be redirected to sign in.
 
 ## Features
+
+### Auth (Current)
+- Email/password sign up and sign in
+- Protected routes via middleware
+- Profile synced to Supabase `profiles` table
+- Local IndexedDB scoped per user
 
 ### Phase 1 (Current)
 - Weight tracking with 7-day moving average
@@ -37,7 +56,7 @@ Open [http://localhost:3000](http://localhost:3000).
 - Profile preferences (units, calorie target, body stats)
 
 ### Phase 3 (Planned)
-- Supabase auth and cloud sync
+- Full cloud sync for weight entries and workouts
 - Export/import
 - Advanced analytics
 

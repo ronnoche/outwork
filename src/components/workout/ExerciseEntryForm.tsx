@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Card } from "@/components/ui/Card";
 import { getPreviousExerciseData } from "@/lib/utils/workout";
+import { useAuthUser } from "@/hooks/useAuthUser";
 
 interface ExerciseEntryFormProps {
   sessionId: string;
@@ -16,6 +17,7 @@ interface ExerciseEntryFormProps {
 }
 
 export function ExerciseEntryForm({ sessionId, allExercises, onAdded }: ExerciseEntryFormProps) {
+  const { userId } = useAuthUser();
   const [name, setName] = useState("");
   const [sets, setSets] = useState("3");
   const [reps, setReps] = useState("10");
@@ -27,7 +29,7 @@ export function ExerciseEntryForm({ sessionId, allExercises, onAdded }: Exercise
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!name.trim()) return;
+    if (!name.trim() || !userId) return;
 
     const parsedSets = parseInt(sets);
     const parsedReps = parseInt(reps);
@@ -39,6 +41,7 @@ export function ExerciseEntryForm({ sessionId, allExercises, onAdded }: Exercise
     try {
       await db.exerciseEntries.add({
         id: uuidv4(),
+        user_id: userId,
         workout_session_id: sessionId,
         exercise_name: name.trim(),
         sets: parsedSets,

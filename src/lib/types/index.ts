@@ -1,5 +1,6 @@
 export interface WeightEntry {
   id: string;
+  user_id?: string;
   weight: number;
   note?: string;
   recorded_at: Date;
@@ -7,6 +8,7 @@ export interface WeightEntry {
 
 export interface WorkoutSession {
   id: string;
+  user_id?: string;
   started_at: Date;
   duration?: number;
   notes?: string;
@@ -14,6 +16,7 @@ export interface WorkoutSession {
 
 export interface ExerciseEntry {
   id: string;
+  user_id?: string;
   workout_session_id: string;
   exercise_name: string;
   sets: number;

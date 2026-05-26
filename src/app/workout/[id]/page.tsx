@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/Button";
 import { ExerciseEntryForm } from "@/components/workout/ExerciseEntryForm";
 import { calculateVolume } from "@/lib/utils/workout";
 import { formatDate } from "@/lib/utils/format";
+import { useAuthUser } from "@/hooks/useAuthUser";
 
 export default function ActiveWorkoutPage({
   params,
@@ -19,12 +20,20 @@ export default function ActiveWorkoutPage({
   const { id } = use(params);
   const router = useRouter();
   const [finishing, setFinishing] = useState(false);
+  const { userId } = useAuthUser();
 
-  const session = useLiveQuery(() => db.workoutSessions.get(id));
-  const sessionExercises = useLiveQuery(() =>
-    db.exerciseEntries.where("workout_session_id").equals(id).toArray()
-  ) ?? [];
-  const allExercises = useLiveQuery(() => db.exerciseEntries.toArray()) ?? [];
+  const session = useLiveQuery(() => db.workoutSessions.get(id), [id]);
+  const sessionExercises =
+    useLiveQuery(
+      () => db.exerciseEntries.where("workout_session_id").equals(id).toArray(),
+      [id]
+    ) ?? [];
+  const allExercises =
+    useLiveQuery(
+      () =>
+        userId ? db.exerciseEntries.where("user_id").equals(userId).toArray() : [],
+      [userId]
+    ) ?? [];
 
   if (session === undefined) {
     return (
